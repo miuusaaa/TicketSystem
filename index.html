@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket Pro - Akıllı Destek Paneli</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            color: #343a40;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .hover-shadow:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05) !important;
+        }
+
+        .ticket-card {
+            border-left: 5px solid #6c757d;
+        }
+
+        .ticket-card.status-acik {
+            border-left-color: #0d6efd;
+        }
+
+        .ticket-card.status-isleme-alindi {
+            border-left-color: #ffc107;
+        }
+
+        .ticket-card.status-cozuldu {
+            border-left-color: #198754;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 8px;
+            padding: 10px 14px;
+            border: 1px solid #dee2e6;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+        }
+
+        .btn {
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+        }
+
+        .d-none {
+            display: none !important;
+        }
+
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="authPage" class="container login-container">
+
+        <!-- GİRİŞ FORMU -->
+        <div id="loginCard" class="card shadow-lg p-4 bg-white" style="width: 100%; max-width: 420px;">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-dark"><i class="fa-solid fa-ticket-simple text-primary me-2"></i>TICKET<span
+                        class="text-primary">PRO</span></h2>
+                <p class="text-muted small">Hesabınızla giriş yapın</p>
+            </div>
+            <form id="loginForm" autocomplete="off">
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Kullanıcı Adı</label>
+                    <input type="text" id="usernameInput" class="form-control" placeholder="Kullanıcı adınız"
+                        autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-medium">Şifre</label>
+                    <input type="password" id="passwordInput" class="form-control" placeholder="••••••"
+                        autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 shadow-sm mb-3"><i
+                        class="fa-solid fa-right-to-bracket me-2"></i>Giriş Yap</button>
+                <div class="text-center">
+                    <!-- event.preventDefault() eklenerek linkin sayfa atlatması engellendi -->
+                    <a href="#" class="text-decoration-none small"
+                        onclick="event.preventDefault(); toggleAuthForms(true)">Hesabınız yok mu? Kayıt Olun</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- KAYIT FORMU -->
+        <div id="registerCard" class="card shadow-lg p-4 bg-white d-none" style="width: 100%; max-width: 420px;">
+            <div class="text-center mb-4">
+                <h2 class="fw-bold text-dark"><i class="fa-solid fa-user-plus text-success me-2"></i>KAYIT<span
+                        class="text-success">OL</span></h2>
+                <p class="text-muted small">Sisteme yeni hesap tanımlayın</p>
+            </div>
+            <form id="registerForm" autocomplete="off">
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Kullanıcı Adı</label>
+                    <input type="text" id="regUsernameInput" class="form-control" placeholder="Yeni kullanıcı adı"
+                        autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Şifre</label>
+                    <input type="password" id="regPasswordInput" class="form-control" placeholder="••••••"
+                        autocomplete="new-password" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-medium">Hesap Rolü</label>
+                    <select id="regRole" class="form-select" onchange="toggleAdminField()">
+                        <option value="User">Müşteri (User)</option>
+                        <option value="Admin">Yönetici (Admin)</option>
+                    </select>
+                </div>
+
+                <!-- DİNAMİK ADMİN ALANI -->
+                <div id="adminCodeGroup" class="mb-4" style="display: none;">
+                    <label class="form-label small fw-medium text-success"><i class="fa-solid fa-key me-1"></i>Gizli
+                        Admin Kodu</label>
+                    <input type="password" id="regAdminCodeInput" class="form-control"
+                        placeholder="Yönetici şifresini girin" autocomplete="new-password">
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 shadow-sm mb-3"><i
+                        class="fa-solid fa-user-check me-2"></i>Hesap Oluştur</button>
+                <div class="text-center">
+                    <!-- event.preventDefault() eklenerek linkin sayfa atlatması engellendi -->
+                    <a href="#" class="text-decoration-none small text-success"
+                        onclick="event.preventDefault(); toggleAuthForms(false)">Zaten hesabınız var mı? Giriş Yapın</a>
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- PANEL EKRANI -->
+    <div id="dashboardPage" class="d-none">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow-sm">
+            <div class="container">
+                <a class="navbar-brand" href="#"><i class="fa-solid fa-ticket-simple me-2 text-primary"></i>TICKET<span
+                        class="text-primary">PRO</span></a>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-light small">
+                        <i class="fa-solid fa-user-shield me-1 text-primary"></i>
+                        <span id="navUsername" class="fw-bold"></span>
+                        (<span id="navRole" class="text-muted small"></span>)
+                    </span>
+                    <button class="btn btn-outline-danger btn-sm px-3 py-1" onclick="logout()"><i
+                            class="fa-solid fa-power-off"></i> Çıkış</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container mb-5">
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between bg-white">
+                        <div>
+                            <h6 class="text-muted mb-1 text-uppercase small">Toplam Talep</h6>
+                            <h3 class="mb-0 fw-bold" id="totalCount">0</h3>
+                        </div>
+                        <div class="bg-light p-3 rounded-circle"><i class="fa-solid fa-folder-open fa-xl"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between bg-white">
+                        <div>
+                            <h6 class="text-primary mb-1 text-uppercase small">Açık Talepler</h6>
+                            <h3 class="mb-0 fw-bold text-primary" id="openCount">0</h3>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary"><i
+                                class="fa-solid fa-clock fa-xl"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-3 shadow-sm d-flex flex-row align-items-center justify-content-between bg-white">
+                        <div>
+                            <h6 class="text-success mb-1 text-uppercase small">Çözülenler</h6>
+                            <h3 class="mb-0 fw-bold text-success" id="closedCount">0</h3>
+                        </div>
+                        <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success"><i
+                                class="fa-solid fa-circle-check fa-xl"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4" id="formContainer">
+                    <div class="card shadow-sm p-4 bg-white sticky-top" style="top: 24px;">
+                        <h5 class="fw-bold mb-3 text-dark"><i class="fa-solid fa-plus-circle me-2 text-success"></i>Yeni
+                            Destek Talebi</h5>
+                        <hr class="text-muted my-2">
+                        <form id="ticketForm" class="mt-3">
+                            <div class="mb-3">
+                                <label class="form-label fw-medium small">Talep Başlığı</label>
+                                <input type="text" id="titleInput" class="form-control" required minlength="3">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-medium small">Sorun Açıklaması</label>
+                                <textarea id="descInput" class="form-control" rows="4" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 mt-2 shadow-sm"><i
+                                    class="fa-solid fa-paper-plane me-2"></i>Talebi Gönder</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8" id="listContainer">
+                    <div class="card shadow-sm p-3 mb-4 bg-white">
+                        <div class="row g-2">
+                            <div class="col-md-7">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-transparent border-end-0 text-muted"><i
+                                            class="fa-solid fa-magnifying-glass"></i></span>
+                                    <input type="text" id="searchInput" class="form-control border-start-0 ps-0"
+                                        placeholder="Ara..." oninput="filterAndRenderTickets()">
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <select id="statusFilter" class="form-select" onchange="filterAndRenderTickets()">
+                                    <option value="Tümü">Tüm Durumlar</option>
+                                    <option value="Açık">Açık</option>
+                                    <option value="İşleme Alındı">İşleme Alındı</option>
+                                    <option value="Çözüldü">Çözüldü</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0 text-dark"><i
+                                class="fa-solid fa-list-check me-2 text-primary"></i>Talepler</h5>
+                        <button class="btn btn-light btn-sm text-secondary border shadow-sm" onclick="loadTickets()"><i
+                                class="fa-solid fa-rotate"></i> Yenile</button>
+                    </div>
+                    <div id="ticketList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://localhost:5062/api";
+        let allTickets = [];
+
+        window.addEventListener('DOMContentLoaded', () => { checkAuth(); });
+        window.addEventListener('pageshow', () => {
+            if (!localStorage.getItem("token")) {
+                clearAuthForms();
+                clearDashboardState();
+            }
+        });
+
+        // GİRİŞ / KAYIT EKRANI GEÇİŞİ
+        function toggleAuthForms(showRegister) {
+            if (showRegister) {
+                document.getElementById("loginCard").classList.add("d-none");
+                document.getElementById("registerCard").classList.remove("d-none");
+            } else {
+                document.getElementById("loginCard").classList.remove("d-none");
+                document.getElementById("registerCard").classList.add("d-none");
+            }
+        }
+
+        // ADMİN ALANINI GÖSTER / GİZLE
+        function toggleAdminField() {
+            const roleSelect = document.getElementById("regRole");
+            const adminGroup = document.getElementById("adminCodeGroup");
+            const adminInput = document.getElementById("regAdminCodeInput");
+
+            if (roleSelect.value === "Admin") {
+                adminGroup.style.display = "block";
+                adminInput.setAttribute("required", "required");
+            } else {
+                adminGroup.style.display = "none";
+                adminInput.removeAttribute("required");
+                adminInput.value = "";
+            }
+        }
+
+        function resetForm(formId) {
+            const form = document.getElementById(formId);
+            if (form) form.reset();
+        }
+
+        function clearInputValue(inputId) {
+            const input = document.getElementById(inputId);
+            if (input) input.value = "";
+        }
+
+        function clearElementText(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) element.innerText = "";
+        }
+
+        function clearAuthForms() {
+            resetForm("loginForm");
+            resetForm("registerForm");
+            clearInputValue("usernameInput");
+            clearInputValue("passwordInput");
+            clearInputValue("regUsernameInput");
+            clearInputValue("regPasswordInput");
+            clearInputValue("regAdminCodeInput");
+            toggleAdminField();
+            toggleAuthForms(false);
+        }
+
+        function clearDashboardState() {
+            allTickets = [];
+            resetForm("ticketForm");
+            clearInputValue("searchInput");
+
+            const statusFilter = document.getElementById("statusFilter");
+            if (statusFilter) statusFilter.value = "Tümü";
+
+            const ticketList = document.getElementById("ticketList");
+            if (ticketList) ticketList.innerHTML = "";
+
+            ["totalCount", "openCount", "closedCount"].forEach((id) => {
+                const element = document.getElementById(id);
+                if (element) element.innerText = "0";
+            });
+
+            clearElementText("navUsername");
+            clearElementText("navRole");
+        }
+
+        function clearSessionData() {
+            ["token", "username", "role"].forEach((key) => localStorage.removeItem(key));
+            ["token", "username", "role"].forEach((key) => sessionStorage.removeItem(key));
+        }
+
+        function checkAuth() {
+            const token = localStorage.getItem("token");
+            const role = localStorage.getItem("role");
+            const username = localStorage.getItem("username");
+
+            if (token) {
+                document.getElementById("authPage").classList.add("d-none");
+                document.getElementById("dashboardPage").classList.remove("d-none");
+                document.getElementById("navUsername").innerText = username;
+                document.getElementById("navRole").innerText = role === "Admin" ? "Yönetici" : "Müşteri";
+
+                if (role === "Admin") {
+                    document.getElementById("formContainer").style.display = "none";
+                    document.getElementById("listContainer").className = "col-lg-12";
+                } else {
+                    document.getElementById("formContainer").style.display = "block";
+                    document.getElementById("listContainer").className = "col-lg-8";
+                }
+                loadTickets();
+            } else {
+                clearAuthForms();
+                clearDashboardState();
+                document.getElementById("authPage").classList.remove("d-none");
+                document.getElementById("dashboardPage").classList.add("d-none");
+            }
+        }
+
+        // KAYIT OLMA İŞLEMİ
+        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("regUsernameInput").value;
+            const password = document.getElementById("regPasswordInput").value;
+            const role = document.getElementById("regRole").value;
+            const adminCode = document.getElementById("regAdminCodeInput").value;
+
+            const isAdmin = role === "Admin";
+            const registerUrl = isAdmin ? `${BASE_URL}/auth/register-admin` : `${BASE_URL}/auth/register`;
+            const bodyData = isAdmin ? { username, password, adminCode } : { username, password };
+
+            try {
+                const response = await fetch(registerUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(bodyData)
+                });
+
+                if (response.ok) {
+                    Swal.fire({ icon: 'success', title: 'Başarılı!', text: 'Hesap oluşturuldu, giriş yapabilirsiniz.', confirmButtonColor: '#198754' });
+                    document.getElementById("registerForm").reset();
+                    toggleAdminField();
+                    toggleAuthForms(false);
+                } else {
+                    const text = await response.text();
+                    let errorMessage = text || 'Kayit sirasinda hata olustu.';
+
+                    try {
+                        const errorJson = JSON.parse(text);
+                        errorMessage = errorJson.message || errorMessage;
+                    } catch {
+                        // Response was plain text.
+                    }
+
+                    Swal.fire({ icon: 'error', title: 'Hata', text: errorMessage });
+                }
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Hata', text: 'Sunucu bağlantı hatası.' });
+            }
+        });
+
+        // GİRİŞ YAPMA
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("usernameInput").value;
+            const password = document.getElementById("passwordInput").value;
+
+            try {
+                const response = await fetch(`${BASE_URL}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem("token", data.token);
+                    localStorage.setItem("username", data.username);
+                    localStorage.setItem("role", data.role);
+                    clearAuthForms();
+                    checkAuth();
+                } else {
+                    clearInputValue("passwordInput");
+                    Swal.fire({ icon: 'error', title: 'Giriş Başarısız', text: 'Hatalı kullanıcı adı veya şifre!' });
+                }
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Hata', text: 'Sunucu hatası.' });
+            }
+        });
+
+        function logout() {
+            clearSessionData();
+            clearAuthForms();
+            clearDashboardState();
+            checkAuth();
+        }
+        function getAuthHeaders() { return { "Content-Type": "application/json", "Authorization": `Bearer ${localStorage.getItem("token")}` }; }
+
+        async function loadTickets() {
+            try {
+                const response = await fetch(`${BASE_URL}/tickets`, { headers: getAuthHeaders() });
+                if (response.status === 401) { logout(); return; }
+                allTickets = await response.json();
+                calculateStats(allTickets);
+                filterAndRenderTickets();
+            } catch (error) { console.error(error); }
+        }
+
+        function calculateStats(tickets) {
+            let total = tickets.length, open = 0, closed = 0;
+            tickets.forEach(t => {
+                const status = t.status ? t.status.trim() : "Açık";
+                if (status === "Açık") open++; if (status === "Çözüldü") closed++;
+            });
+            document.getElementById("totalCount").innerText = total;
+            document.getElementById("openCount").innerText = open;
+            document.getElementById("closedCount").innerText = closed;
+        }
+
+        function filterAndRenderTickets() {
+            const searchQuery = document.getElementById("searchInput").value.toLowerCase();
+            const filterValue = document.getElementById("statusFilter").value;
+            const userRole = localStorage.getItem("role");
+            const listDiv = document.getElementById("ticketList");
+            listDiv.innerHTML = "";
+
+            const filtered = allTickets.filter(t => {
+                const title = t.title ? t.title.toLowerCase() : "";
+                const desc = t.description ? t.description.toLowerCase() : "";
+                const status = t.status ? t.status.trim() : "Açık";
+                return (title.includes(searchQuery) || desc.includes(searchQuery)) && (filterValue === "Tümü" || status === filterValue);
+            });
+
+            if (filtered.length === 0) {
+                listDiv.innerHTML = `<div class="card p-5 text-center bg-white text-muted"><h6>Kayıt bulunamadı.</h6></div>`;
+                return;
+            }
+
+            filtered.forEach(t => {
+                const statusText = t.status ? t.status.trim() : "Açık";
+                let sClass = "status-acik", bClass = "bg-primary bg-opacity-10 text-primary", iClass = "fa-clock";
+                if (statusText === "İşleme Alındı") { sClass = "status-isleme-alindi"; bClass = "bg-warning bg-opacity-10 text-warning-emphasis"; iClass = "fa-spinner fa-spin"; }
+                else if (statusText === "Çözüldü") { sClass = "status-cozuldu"; bClass = "bg-success bg-opacity-10 text-success"; iClass = "fa-circle-check"; }
+
+                const date = t.createdAt ? new Date(t.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : "---";
+
+                let actionHtml = "";
+                if (userRole === "Admin") {
+                    actionHtml = `
+                        <div class="d-flex align-items-center gap-2" style="min-width: 200px;">
+                            <select class="form-select form-select-sm" onchange="changeStatus(${t.id}, this.value)">
+                                <option value="Açık" ${statusText === 'Açık' ? 'selected' : ''}>Açık</option>
+                                <option value="İşleme Alındı" ${statusText === 'İşleme Alındı' ? 'selected' : ''}>İşleme Alındı</option>
+                                <option value="Çözüldü" ${statusText === 'Çözüldü' ? 'selected' : ''}>Çözüldü</option>
+                            </select>
+                            <button class="btn btn-outline-danger btn-sm border-0" onclick="deleteTicket(${t.id})"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>`;
+                } else {
+                    actionHtml = `<span class="badge ${bClass} py-2 px-3 fw-semibold"><i class="fa-solid ${iClass} me-1"></i> İzleyici</span>`;
+                }
+
+                listDiv.innerHTML += `
+                    <div class="card ticket-card ${sClass} shadow-sm p-3 mb-3 bg-white hover-shadow">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div style="max-width: 70%;">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="badge ${bClass} d-flex align-items-center gap-1"><i class="fa-solid ${iClass} small"></i> ${statusText}</span>
+                                    <small class="text-muted"><i class="fa-solid fa-calendar-days me-1"></i> ${date}</small>
+                                    <small class="text-muted fw-bold">#ID: ${t.id}</small>
+                                </div>
+                                <h5 class="fw-bold text-dark mb-1">${t.title}</h5>
+                                <p class="text-secondary small mb-0 text-break">${t.description}</p>
+                            </div>
+                            ${actionHtml}
+                        </div>
+                    </div>`;
+            });
+        }
+
+        document.getElementById("ticketForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const ticketData = { title: document.getElementById("titleInput").value, description: document.getElementById("descInput").value };
+            try {
+                const response = await fetch(`${BASE_URL}/tickets`, { method: "POST", headers: getAuthHeaders(), body: JSON.stringify(ticketData) });
+                if (response.ok) {
+                    Swal.fire({ icon: 'success', title: 'Başarılı!', text: 'Talep iletildi.', timer: 1500, showConfirmButton: false });
+                    document.getElementById("ticketForm").reset();
+                    loadTickets();
+                }
+            } catch (error) { console.error(error); }
+        });
+
+        async function changeStatus(id, newStatus) {
+            const ticket = allTickets.find(t => t.id === id);
+            if (!ticket) return;
+            try {
+                const response = await fetch(`${BASE_URL}/tickets/${id}`, { method: "PUT", headers: getAuthHeaders(), body: JSON.stringify({ ...ticket, status: newStatus }) });
+                if (response.ok) { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Durum Güncellendi', showConfirmButton: false, timer: 2000 }); loadTickets(); }
+            } catch (error) { console.error(error); }
+        }
+
+        async function deleteTicket(id) {
+            Swal.fire({ title: 'Emin misiniz?', text: "Bu işlem geri alınamaz!", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc3545', cancelButtonColor: '#6c757d', confirmButtonText: 'Evet, Sil!', cancelButtonText: 'İptal' }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        const response = await fetch(`${BASE_URL}/tickets/${id}`, { method: "DELETE", headers: getAuthHeaders() });
+                        if (response.ok) { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Silindi', showConfirmButton: false, timer: 2000 }); loadTickets(); }
+                    } catch (error) { console.error(error); }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
